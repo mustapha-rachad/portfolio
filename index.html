@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mustapha Rachad — Engineer & Explorer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Outfit:wght@300;400;500;600&family=Space+Mono:ital@0;1&display=swap" rel="stylesheet">
+  <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#060608;--surface:#0d0d11;--card:#11111a;
+      --red:#c0392b;--red-glow:rgba(192,57,43,.28);--red-dim:rgba(192,57,43,.09);
+      --text:#e8e4d9;--muted:#7a7665;--border:rgba(255,255,255,.055);
+    }
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+    html{font-size:62.5%;scroll-behavior:smooth}
+    body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;overflow-x:hidden}
+
+    #bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+    #portal-overlay{position:fixed;inset:0;z-index:900;pointer-events:none}
+    #portal-canvas{position:absolute;inset:0;width:100%;height:100%}
+
+    nav{
+      position:fixed;top:0;left:0;right:0;z-index:200;
+      display:flex;align-items:center;justify-content:space-between;
+      padding:2.2rem 6%;
+      background:rgba(6,6,8,0);backdrop-filter:blur(0px);
+      border-bottom:1px solid transparent;transition:all .5s cubic-bezier(.23,1,.32,1);
+    }
+    nav.scrolled{padding:1.5rem 6%;background:rgba(6,6,8,.78);backdrop-filter:blur(24px);border-bottom:1px solid var(--border)}
+    .nav-brand{font-family:'Cormorant Garamond',serif;font-size:2.4rem;font-weight:300;letter-spacing:.14em;color:var(--text);text-decoration:none}
+    .nav-brand span{color:var(--red)}
+    .nav-links{display:flex;gap:3.5rem;list-style:none}
+    .nav-links a{
+      font-size:1.2rem;font-weight:400;letter-spacing:.1em;color:var(--muted);
+      text-decoration:none;text-transform:uppercase;transition:color .3s;
+      position:relative;cursor:pointer;
+    }
+    .nav-links a::after{content:'';position:absolute;bottom:-4px;left:0;right:0;height:1px;background:var(--red);transform:scaleX(0);transform-origin:left;transition:transform .3s}
+    .nav-links a:hover,.nav-links a.active{color:var(--text)}
+    .nav-links a:hover::after,.nav-links a.active::after{transform:scaleX(1)}
+    .hamburger{display:none;cursor:pointer;flex-direction:column;gap:5px}
+    .hamburger span{width:24px;height:1.5px;background:var(--text);transition:.3s;display:block}
+    .mobile-nav{
+      display:none;position:fixed;inset:0;background:rgba(6,6,8,.97);
+      flex-direction:column;align-items:center;justify-content:center;
+      gap:4.5rem;z-index:300;opacity:0;pointer-events:none;transition:opacity .3s;
+    }
+    .mobile-nav.open{opacity:1;pointer-events:all}
+    .mobile-nav a{font-size:3.4rem;font-family:'Cormorant Garamond',serif;color:var(--text);text-decoration:none;cursor:pointer}
+
+    section{position:relative;z-index:1}
+    .section-inner{padding:13rem 6% 10rem}
+    #about,#career,#goals{background:var(--surface)}
+    #autobiography,#trips,#contact{background:var(--bg)}
+
+    /* depth-entry per section */
+    section{opacity:0;transform:perspective(1200px) translateZ(-50px) scale(.975);transition:opacity .95s cubic-bezier(.23,1,.32,1),transform .95s cubic-bezier(.23,1,.32,1)}
+    section.in-view{opacity:1;transform:perspective(1200px) translateZ(0) scale(1)}
+
+    .section-label{
+      font-family:'Space Mono',monospace;font-size:1.1rem;color:var(--red);letter-spacing:.22em;
+      text-transform:uppercase;margin-bottom:1.4rem;display:flex;align-items:center;gap:1.2rem;
+    }
+    .section-label::before{content:'';width:28px;height:1px;background:var(--red)}
+    .section-title{font-family:'Cormorant Garamond',serif;font-size:clamp(3.6rem,5vw,6.2rem);font-weight:300;line-height:1.1;margin-bottom:1.4rem}
+    .section-title em{font-style:italic;color:var(--red)}
+    .divider{width:50px;height:1px;background:var(--red);margin-bottom:5rem;opacity:.45}
+
+    /* HERO */
+    #hero{min-height:100vh;display:flex;align-items:center;padding:0 6%}
+    .hero-eyebrow{font-family:'Space Mono',monospace;font-size:1.15rem;color:var(--red);letter-spacing:.22em;text-transform:uppercase;margin-bottom:2.6rem;display:flex;align-items:center;gap:1.4rem}
+    .hero-eyebrow::before{content:'';width:40px;height:1px;background:var(--red)}
+    .hero-name{font-family:'Cormorant Garamond',serif;font-size:clamp(5.5rem,9vw,12rem);font-weight:300;line-height:.92;margin-bottom:2.4rem}
+    .hero-name em{font-style:italic;color:var(--red)}
+    .hero-tagline{font-size:2rem;color:var(--muted);font-weight:300;max-width:560px;line-height:1.75;margin-bottom:4.5rem}
+    .hero-cta{display:flex;gap:2rem;flex-wrap:wrap}
+    .btn-primary{display:inline-flex;align-items:center;gap:.9rem;padding:1.4rem 3.2rem;background:var(--red);color:#fff;font-size:1.35rem;font-weight:500;letter-spacing:.07em;border-radius:.3rem;text-decoration:none;text-transform:uppercase;transition:all .35s;border:1px solid var(--red)}
+    .btn-primary:hover{background:transparent;color:var(--red);box-shadow:0 0 36px var(--red-glow)}
+    .btn-outline{display:inline-flex;align-items:center;gap:.9rem;padding:1.4rem 3.2rem;background:transparent;color:var(--text);font-size:1.35rem;font-weight:500;letter-spacing:.07em;border-radius:.3rem;text-decoration:none;text-transform:uppercase;border:1px solid var(--border);transition:all .35s;cursor:pointer}
+    .btn-outline:hover{border-color:rgba(255,255,255,.25)}
+    .scroll-indicator{position:absolute;bottom:4rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.8rem;color:var(--muted);font-size:1.05rem;letter-spacing:.18em;text-transform:uppercase}
+    .scroll-line{width:1px;height:56px;background:linear-gradient(var(--muted),transparent);animation:scrollPulse 2s ease-in-out infinite}
+    @keyframes scrollPulse{0%,100%{opacity:.25}50%{opacity:1}}
+
+    /* REVEAL */
+    .reveal{opacity:0;transform:translateY(28px);transition:opacity .8s cubic-bezier(.23,1,.32,1),transform .8s cubic-bezier(.23,1,.32,1)}
+    .reveal.visible{opacity:1;transform:translateY(0)}
+    .reveal-delay-1{transition-delay:.1s}.reveal-delay-2{transition-delay:.2s}.reveal-delay-3{transition-delay:.3s}.reveal-delay-4{transition-delay:.4s}.reveal-delay-5{transition-delay:.5s}
+
+    /* ABOUT */
+    .about-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:9rem;align-items:start}
+    .about-photo-wrap{position:relative}
+    .about-photo-frame{width:100%;aspect-ratio:3/4;background:var(--card);border:1px solid var(--border);border-radius:.4rem;overflow:hidden}
+    .about-photo-frame img{width:100%;height:100%;object-fit:cover;opacity:.82}
+    .about-photo-accent{position:absolute;bottom:-22px;right:-22px;width:55%;height:55%;border:1px solid var(--red);border-radius:.4rem;z-index:-1;opacity:.35}
+    .about-text p{font-size:1.65rem;color:var(--muted);line-height:1.95;margin-bottom:2.4rem;font-weight:300}
+    .about-text p strong{color:var(--text);font-weight:500}
+    .stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:2.4rem;margin-top:4rem}
+    .stat-item{border-top:1px solid var(--border);padding-top:2rem}
+    .stat-num{font-family:'Cormorant Garamond',serif;font-size:4.2rem;font-weight:300;color:var(--red);line-height:1}
+    .stat-label{font-size:1.15rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-top:.5rem}
+
+    /* AUTOBIOGRAPHY */
+    .auto-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:3rem}
+    .auto-card{background:var(--card);border:1px solid var(--border);border-radius:.6rem;overflow:hidden;transition:all .45s cubic-bezier(.23,1,.32,1);cursor:default}
+    .auto-card:hover{border-color:rgba(192,57,43,.4);transform:translateY(-8px);box-shadow:0 24px 64px rgba(0,0,0,.45)}
+    .auto-card-img{width:100%;height:240px;object-fit:cover;opacity:.65;transition:opacity .4s}
+    .auto-card:hover .auto-card-img{opacity:.88}
+    .auto-card-body{padding:3rem}
+    .auto-card-era{font-family:'Space Mono',monospace;font-size:.95rem;color:var(--red);letter-spacing:.2em;text-transform:uppercase;margin-bottom:1.1rem}
+    .auto-card-title{font-family:'Cormorant Garamond',serif;font-size:2.6rem;font-weight:300;margin-bottom:1.4rem}
+    .auto-card-text{font-size:1.42rem;color:var(--muted);line-height:1.88;font-weight:300}
+
+    /* CAREER TABS */
+    .career-tabs{display:flex;gap:0;margin-bottom:6rem;border:1px solid var(--border);border-radius:.3rem;overflow:hidden;width:fit-content}
+    .career-tab{padding:1.2rem 2.8rem;font-size:1.25rem;letter-spacing:.08em;text-transform:uppercase;background:transparent;color:var(--muted);border:none;cursor:pointer;transition:all .3s;font-family:'Outfit',sans-serif;font-weight:500}
+    .career-tab.active{background:var(--red);color:#fff}
+    .career-panel{display:none}
+    .career-panel.active{display:block}
+
+    /* ORBIT CARDS */
+    .orbit-container{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:2.8rem;padding:2rem 0;perspective:1400px}
+    .orbit-card{
+      background:var(--card);border:1px solid var(--border);
+      border-radius:48% 52% 46% 54% / 38% 40% 60% 62%;
+      padding:3.6rem 2.8rem;
+      display:flex;flex-direction:column;align-items:center;text-align:center;gap:1.5rem;
+      position:relative;overflow:hidden;will-change:transform;
+      transition:border-color .3s,box-shadow .3s;
+    }
+    .orbit-card::before{content:'';position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle at 35% 25%,rgba(192,57,43,.14) 0%,transparent 62%);opacity:0;transition:opacity .4s}
+    .orbit-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--red),transparent);transform:scaleX(0);transition:transform .4s}
+    .orbit-card:hover::before{opacity:1}
+    .orbit-card:hover::after{transform:scaleX(1)}
+    .orbit-card:hover{border-color:rgba(192,57,43,.45);box-shadow:0 30px 70px rgba(0,0,0,.55),0 0 40px rgba(192,57,43,.08)}
+    .orbit-icon{width:68px;height:68px;border-radius:50%;background:var(--red-dim);border:1px solid rgba(192,57,43,.28);display:flex;align-items:center;justify-content:center;font-size:2.6rem;color:var(--red);flex-shrink:0;transition:all .3s}
+    .orbit-card:hover .orbit-icon{background:rgba(192,57,43,.18);box-shadow:0 0 24px rgba(192,57,43,.3)}
+    .orbit-card h3{font-family:'Cormorant Garamond',serif;font-size:2.1rem;font-weight:300;line-height:1.25}
+    .orbit-card p{font-size:1.34rem;color:var(--muted);line-height:1.82;font-weight:300}
+    .orbit-badge{display:inline-block;padding:.35rem 1.2rem;background:var(--red-dim);border:1px solid rgba(192,57,43,.22);border-radius:2rem;font-size:.95rem;color:var(--red);font-family:'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase}
+    .tech-tags{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin-top:.4rem}
+    .tech-tag{padding:.28rem .9rem;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:1.5rem;font-size:1.05rem;color:var(--muted);font-family:'Space Mono',monospace}
+
+    /* TRIPS */
+    .trip-hero{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5rem;margin-bottom:8rem}
+    .trip-thumb{position:relative;aspect-ratio:9/14;overflow:hidden;border-radius:.5rem;cursor:pointer;border:1px solid var(--border);transition:all .4s cubic-bezier(.23,1,.32,1)}
+    .trip-thumb img{width:100%;height:100%;object-fit:cover;opacity:.55;transition:all .5s}
+    .trip-thumb:hover img{opacity:.9;transform:scale(1.07)}
+    .trip-thumb:hover{border-color:rgba(192,57,43,.5);box-shadow:0 0 40px rgba(192,57,43,.15)}
+    .trip-thumb-overlay{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:2.4rem;background:linear-gradient(transparent 40%,rgba(0,0,0,.88))}
+    .trip-thumb-name{font-family:'Cormorant Garamond',serif;font-size:2.6rem;font-weight:300}
+    .trip-thumb-sub{font-size:1.1rem;color:var(--muted);margin-top:.3rem}
+    .trip-detail{display:none}
+    .trip-detail.active{display:grid;grid-template-columns:1fr 1.35fr;gap:6rem;align-items:start;animation:fadeUp .55s ease}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+    .trip-images{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+    .trip-images img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:.4rem;opacity:.82}
+    .trip-images img:first-child{grid-column:1/-1;aspect-ratio:16/9}
+    .trip-country{font-family:'Cormorant Garamond',serif;font-size:4.2rem;font-weight:300;margin-bottom:2.2rem}
+    .trip-section{margin-bottom:2.8rem}
+    .trip-section-title{font-size:1.05rem;color:var(--red);font-family:'Space Mono',monospace;letter-spacing:.16em;text-transform:uppercase;margin-bottom:1.1rem}
+    .trip-section p{font-size:1.5rem;color:var(--muted);line-height:1.88;font-weight:300}
+
+    /* GOALS */
+    .goals-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3rem}
+    .goal-card{background:var(--card);border:1px solid var(--border);border-radius:.6rem;padding:4rem 3rem;transition:all .45s cubic-bezier(.23,1,.32,1);display:flex;flex-direction:column;gap:2rem}
+    .goal-card:hover{border-color:rgba(192,57,43,.4);transform:translateY(-8px);box-shadow:0 24px 64px rgba(0,0,0,.45)}
+    .goal-icon{font-size:3.4rem;color:var(--red)}
+    .goal-title{font-family:'Cormorant Garamond',serif;font-size:2.8rem;font-weight:300}
+    .goal-text{font-size:1.44rem;color:var(--muted);line-height:1.88;font-weight:300}
+
+    /* CONTACT */
+    .contact-grid{display:grid;grid-template-columns:1fr 1.2fr;gap:8rem;align-items:start}
+    .contact-intro-title{font-family:'Cormorant Garamond',serif;font-size:3rem;font-weight:300;margin-bottom:2rem;line-height:1.3}
+    .contact-intro-p{font-size:1.55rem;color:var(--muted);line-height:1.9;font-weight:300;margin-bottom:3rem}
+    .contact-links{display:flex;flex-direction:column;gap:0}
+    .contact-link{display:flex;align-items:center;gap:1.6rem;color:var(--muted);text-decoration:none;font-size:1.44rem;transition:color .3s;padding:1.5rem 0;border-bottom:1px solid var(--border)}
+    .contact-link:hover{color:var(--text)}
+    .contact-link i{font-size:1.9rem;color:var(--red)}
+    .contact-social{display:flex;gap:1.4rem;margin-top:3rem}
+    .social-btn{width:4.6rem;height:4.6rem;border-radius:50%;background:transparent;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:1.75rem;text-decoration:none;transition:all .3s}
+    .social-btn:hover{border-color:var(--red);color:var(--red);box-shadow:0 0 22px var(--red-glow)}
+    .contact-form{display:flex;flex-direction:column;gap:2.4rem}
+    .form-group label{display:block;font-size:1.05rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:.8rem;font-family:'Space Mono',monospace}
+    .form-group input,.form-group textarea{width:100%;background:var(--card);border:1px solid var(--border);color:var(--text);font-size:1.52rem;font-family:'Outfit',sans-serif;font-weight:300;padding:1.4rem 1.8rem;border-radius:.4rem;outline:none;transition:border-color .3s;resize:none}
+    .form-group input:focus,.form-group textarea:focus{border-color:rgba(192,57,43,.6)}
+    .form-group input::placeholder,.form-group textarea::placeholder{color:var(--muted)}
+    .form-group textarea{min-height:160px}
+
+    footer{position:relative;z-index:1;background:var(--surface);border-top:1px solid var(--border);padding:4rem 6%;display:flex;align-items:center;justify-content:space-between}
+    footer p{font-size:1.3rem;color:var(--muted)}
+    .back-top{width:4.4rem;height:4.4rem;border-radius:.4rem;background:var(--red);display:flex;align-items:center;justify-content:center;color:#fff;font-size:2rem;text-decoration:none;transition:all .3s;cursor:pointer}
+    .back-top:hover{box-shadow:0 0 24px var(--red-glow)}
+
+    @media(max-width:1100px){.about-grid,.contact-grid{grid-template-columns:1fr}.about-photo-frame{max-width:420px}}
+    @media(max-width:900px){.auto-grid,.goals-grid{grid-template-columns:1fr}.trip-hero{grid-template-columns:repeat(2,1fr)}.trip-detail.active{grid-template-columns:1fr}}
+    @media(max-width:768px){html{font-size:55%}.nav-links{display:none}.hamburger{display:flex}.mobile-nav{display:flex}.stat-row{grid-template-columns:1fr 1fr}.career-tabs{flex-wrap:wrap}}
+    @media(max-width:520px){html{font-size:50%}.hero-cta{flex-direction:column}.orbit-container{grid-template-columns:1fr}.trip-hero{grid-template-columns:1fr 1fr}}
+  </style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<div id="portal-overlay"><canvas id="portal-canvas"></canvas></div>
+
+<nav id="navbar">
+  <a href="#hero" class="nav-brand" onclick="navClick(event,'hero')">Mustapha <span>.</span> Rachad</a>
+  <ul class="nav-links">
+    <li><a href="#hero"          onclick="navClick(event,'hero')">Home</a></li>
+    <li><a href="#about"         onclick="navClick(event,'about')">About</a></li>
+    <li><a href="#autobiography" onclick="navClick(event,'autobiography')">Story</a></li>
+    <li><a href="#career"        onclick="navClick(event,'career')">Career</a></li>
+    <li><a href="#trips"         onclick="navClick(event,'trips')">Trips</a></li>
+    <li><a href="#goals"         onclick="navClick(event,'goals')">Goals</a></li>
+    <li><a href="#contact"       onclick="navClick(event,'contact')">Contact</a></li>
+  </ul>
+  <div class="hamburger" id="hamburger" onclick="toggleMenu()"><span></span><span></span><span></span></div>
+</nav>
+
+<div class="mobile-nav" id="mobileNav">
+  <a onclick="mobileNav('hero')">Home</a>
+  <a onclick="mobileNav('about')">About</a>
+  <a onclick="mobileNav('autobiography')">Story</a>
+  <a onclick="mobileNav('career')">Career</a>
+  <a onclick="mobileNav('trips')">Trips</a>
+  <a onclick="mobileNav('goals')">Goals</a>
+  <a onclick="mobileNav('contact')">Contact</a>
+</div>
+
+<section id="hero">
+  <div class="hero-content">
+    <div class="hero-eyebrow reveal">Engineering Student · Casablanca, Morocco</div>
+    <h1 class="hero-name reveal reveal-delay-1">Mustapha<br><em>Rachad</em></h1>
+    <p class="hero-tagline reveal reveal-delay-2">Engineering student at ENSAS — driven by curiosity, shaped by culture, fuelled by a relentless desire to build things that matter.</p>
+    <div class="hero-cta reveal reveal-delay-3">
+      <a href="images/CV RACHAD.pdf" download class="btn-primary"><i class='bx bx-download'></i>Download CV</a>
+      <span class="btn-outline" onclick="navClick(event,'contact')">Get In Touch <i class='bx bx-right-arrow-alt'></i></span>
+    </div>
+  </div>
+  <div class="scroll-indicator"><div class="scroll-line"></div><span>Scroll</span></div>
+</section>
+
+<section id="about">
+  <div class="section-inner">
+    <div class="section-label reveal">About Me</div>
+    <h2 class="section-title reveal reveal-delay-1">The Person <em>Behind</em><br>the Engineer</h2>
+    <div class="divider reveal reveal-delay-2"></div>
+    <div class="about-grid">
+      <div class="about-photo-wrap reveal reveal-delay-1">
+        <div class="about-photo-frame"><img src="images/WhatsApp Image 2026-04-26 at 22.52.24.jpeg" alt="Mustapha Rachad"></div>
+        <div class="about-photo-accent"></div>
+      </div>
+      <div class="about-text">
+        <p class="reveal">My name is <strong>Mustapha Rachad</strong>, born September 24, 2006, in <strong>Casablanca, Morocco</strong>. From childhood I have been captivated by how things work — that curiosity became my compass, leading me to engineering at ENSAS.</p>
+        <p class="reveal reveal-delay-1">I love <strong>football</strong> — sport that sharpen focus and strategy. The ocean holds a special place in my heart: vast, tranquil, full of mystery. Travelling is my other great passion; every destination teaches me something new about the world and about myself.</p>
+        <p class="reveal reveal-delay-2">I am proud of my Moroccan roots and deeply committed to giving back to my community. Curiosity, sport, travel, and culture — these threads weave together into who I am today.</p>
+        <div class="stat-row">
+          <div class="stat-item reveal reveal-delay-1"><div class="stat-num">High Honors</div><div class="stat-label">Baccalaureat degree</div></div>
+          <div class="stat-item reveal reveal-delay-2"><div class="stat-num">4</div><div class="stat-label">Countries Visited</div></div>
+          <div class="stat-item reveal reveal-delay-3"><div class="stat-num">C1</div><div class="stat-label">French Level</div></div>
+          <div class="stat-item reveal reveal-delay-1"><div class="stat-num">B2+</div><div class="stat-label">English Level</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="autobiography">
+  <div class="section-inner">
+    <div class="section-label reveal">My Story</div>
+    <h2 class="section-title reveal reveal-delay-1">A Life in <em>Four Acts</em></h2>
+    <div class="divider reveal reveal-delay-2"></div>
+    <div class="auto-grid">
+      <div class="auto-card reveal reveal-delay-1">
+        <img src="images/WhatsApp Image 2026-04-26 at 23.09.36.jpeg" alt="Stone Age" class="auto-card-img">
+        <div class="auto-card-body"><div class="auto-card-era">Chapter I</div><h3 class="auto-card-title">Stone Age</h3><p class="auto-card-text">A childhood filled with joy and love, guided by wonderful parents whose unwavering support became the bedrock of every success. A passion for learning ignited from kindergarten — even as family hardships tested our resilience. Faith and determination saw us through.</p></div>
+      </div>
+      <div class="auto-card reveal reveal-delay-2">
+        <img src="images/WhatsApp Image 2026-04-26 at 23.06.42.jpeg" alt="Iron Age" class="auto-card-img">
+        <div class="auto-card-body"><div class="auto-card-era">Chapter II</div><h3 class="auto-card-title">Iron Age</h3><p class="auto-card-text">Top marks across all subjects, balanced with passionate football for L'Étoile de la Jeunesse Sportive, Avadas, and Racing Club Athlétique. Sport taught discipline, teamwork, and leadership — forging resilience that would define the years ahead.</p></div>
+      </div>
+      <div class="auto-card reveal reveal-delay-3">
+        <img src="images/WhatsApp Image 2026-04-26 at 23.01.01.jpeg" alt="Middle Age" class="auto-card-img">
+        <div class="auto-card-body"><div class="auto-card-era">Chapter III</div><h3 class="auto-card-title">Middle Age</h3><p class="auto-card-text">The most demanding chapter — and the most triumphant. Regional top score 18.15/20. Baccalauréat with <em>Mention Bien</em>, specialising in Physical Sciences (PC Biof). First international travel to Turkey and England broadened horizons and enriched identity.</p></div>
+      </div>
+      <div class="auto-card reveal reveal-delay-4">
+        <img src="images/WhatsApp Image 2026-02-17 at 16.25.53 - Copie.jpeg" alt="Modern Age" class="auto-card-img">
+        <div class="auto-card-body"><div class="auto-card-era">Chapter IV</div><h3 class="auto-card-title">Modern Age</h3><p class="auto-card-text">Engineering at ENSAS — the realisation of a childhood dream. A new passion for motorcycles arrived: freedom, precision, thrill. Journeys to Qatar and Thailand expanded my world view further still, shaping a driven, open-minded individual.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="career">
+  <div class="section-inner">
+    <div class="section-label reveal">Career</div>
+    <h2 class="section-title reveal reveal-delay-1">Skills, Projects &amp; <em>Experience</em></h2>
+    <div class="divider reveal reveal-delay-2"></div>
+    <div class="career-tabs reveal">
+      <button class="career-tab active" onclick="switchTab('diplomas')">Diplomas</button>
+      <button class="career-tab" onclick="switchTab('projects')">Projects</button>
+      <button class="career-tab" onclick="switchTab('work')">Experience</button>
+    </div>
+
+    <div class="career-panel active" id="panel-diplomas">
+      <div class="orbit-container">
+        <div class="orbit-card"><div class="orbit-icon"><i class='bx bxs-graduation'></i></div><span class="orbit-badge">Current</span><h3>Engineering Degree</h3><p>Pursuing a full engineering degree at ENSAS, specialising in Computer Engineering with a focus on Artificial Intelligence.</p></div>
+        <div class="orbit-card"><div class="orbit-icon"><i class='bx bxs-award'></i></div><span class="orbit-badge">2023–2024</span><h3>Baccalaureat</h3><p>Graduated with <em>High Honors Degree</em> in Physical Sciences (PC Biof). Regional top score: 18.15/20.</p></div>
+        <div class="orbit-card"><div class="orbit-icon"><i class='bx bxl-python'></i></div><span class="orbit-badge">365 Data Science</span><h3>Data Science Diploma</h3><p>Foundations of data analysis, Python programming, statistics, and data visualisation from an internationally recognised platform.</p></div>
+        <div class="orbit-card"><div class="orbit-icon"><i class='bx bx-brain'></i></div><span class="orbit-badge">HP LIFE</span><h3>AI for Beginners</h3><p>AI fundamentals, business applications, data importance, and ethical implications of artificial intelligence.</p></div>
+        <div class="orbit-card"><div class="orbit-icon"><i class='bx bx-globe'></i></div><span class="orbit-badge">UK Accredited</span><h3>English — B2</h3><p>Upper-intermediate English certification from a UK-accredited institution. Strong academic and everyday communication proficiency.</p></div>
+        <div class="orbit-card"><div class="orbit-icon"><i class='bx bx-chat'></i></div><span class="orbit-badge">Rosetta Stone</span><h3>French — C1</h3><p>Advanced French diploma — able to produce and understand sophisticated written and spoken content in academic or professional contexts.</p></div>
+      </div>
+    </div>
+
+    <div class="career-panel" id="panel-projects">
+      <div class="orbit-container">
+        <div class="orbit-card">
+          <div class="orbit-icon"><i class='bx bx-code-curly'></i></div>
+          <span class="orbit-badge">Web Dev</span>
+          <h3>Portfolio &amp; Web Projects</h3>
+          <p>Designed and built responsive, animated web experiences — from UI/UX wireframes to polished production code with 3D WebGL effects.</p>
+          <div class="tech-tags"><span class="tech-tag">HTML</span><span class="tech-tag">CSS</span><span class="tech-tag">JS</span></div>
+        </div>
+        <div class="orbit-card">
+          <div class="orbit-icon"><i class='bx bx-palette'></i></div>
+          <span class="orbit-badge">Design</span>
+          <h3>UI/UX Design</h3>
+          <p>Created user-centred interfaces from low-fidelity wireframes to high-fidelity prototypes applying visual hierarchy, typography, and interaction design principles.</p>
+          <div class="tech-tags"><span class="tech-tag">UI/UX</span><span class="tech-tag">Figma</span></div>
+        </div>
+        <div class="orbit-card">
+          <div class="orbit-icon"><i class='bx bx-mobile-alt'></i></div>
+          <span class="orbit-badge">Mobile App</span>
+          <h3>Cross-Platform Mobile App</h3>
+          <p>Built a fully functional mobile application with Flutter and Dart, featuring dynamic UI, authentication flows, and real-time Supabase integration.</p>
+          <div class="tech-tags"><span class="tech-tag">Flutter</span><span class="tech-tag">Dart</span><span class="tech-tag">Supabase</span></div>
+        </div>
+        <div class="orbit-card">
+          <div class="orbit-icon"><i class='bx bx-data'></i></div>
+          <span class="orbit-badge">Backend</span>
+          <h3>Database-Driven System</h3>
+          <p>Designed relational schemas and backend logic using SQL and Supabase — including authentication, row-level security, and real-time subscriptions.</p>
+          <div class="tech-tags"><span class="tech-tag">SQL</span><span class="tech-tag">Supabase</span></div>
+        </div>
+        <div class="orbit-card">
+          <div class="orbit-icon"><i class='bx bx-cube-alt'></i></div>
+          <span class="orbit-badge">CATIA V5</span>
+          <h3>Hydraulic Pump Design</h3>
+          <p>Complete 3D modelling and mechanical assembly of a hydraulic pump at ENSA Safi. Supervised by Mrs Anisa Emrani.</p>
+          <div class="tech-tags"><span class="tech-tag">CATIA V5</span></div>
+        </div>
+        <div class="orbit-card">
+          <div class="orbit-icon"><i class='bx bx-shape-triangle'></i></div>
+          <span class="orbit-badge">Engineering</span>
+          <h3>Gym Layout &amp; Admission System</h3>
+          <p>Gym optimisation in MATLAB + C-language admission website for competitive entrance exams, managing candidate data and application flows.</p>
+          <div class="tech-tags"><span class="tech-tag">MATLAB</span><span class="tech-tag">C</span><span class="tech-tag">Python</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="career-panel" id="panel-work">
+      <div class="orbit-container">
+        <div class="orbit-card"><div class="orbit-icon"><i class='bx bx-headphone'></i></div><span class="orbit-badge">1 Month</span><h3>RPC Call Center</h3><p>Customer Service Representative for SFR telecommunications affiliate. Developed strong communication and problem-solving skills in a fast-paced environment.</p></div>
+        <div class="orbit-card"><div class="orbit-icon"><i class='bx bx-restaurant'></i></div><span class="orbit-badge">1 Month</span><h3>Burger King</h3><p>Crew Member responsible for customer assistance, order management, and maintaining high hygiene standards. Reinforced teamwork and time management.</p></div>
+        <div class="orbit-card"><div class="orbit-icon"><i class='bx bx-heart'></i></div><span class="orbit-badge">Volunteer</span><h3>Social Club</h3><p>Renovated a local school. Volunteered at an orphanage supporting daily care activities. Participated in multiple community service initiatives strengthening empathy and social responsibility.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="trips">
+  <div class="section-inner">
+    <div class="section-label reveal">Travels</div>
+    <h2 class="section-title reveal reveal-delay-1">The World Through <em>My Eyes</em></h2>
+    <div class="divider reveal reveal-delay-2"></div>
+    <div class="trip-hero">
+      <div class="trip-thumb reveal reveal-delay-1" onclick="showTrip('turkey')"><img src="images/Galata_Kulesi_galata_bridge_galata_Istanbul_Turkey-1717075.jpg" alt="Turkey"><div class="trip-thumb-overlay"><div class="trip-thumb-name">Turkey</div><div class="trip-thumb-sub">Istanbul · 2022</div></div></div>
+      <div class="trip-thumb reveal reveal-delay-2" onclick="showTrip('england')"><img src="images/R.jpg" alt="England"><div class="trip-thumb-overlay"><div class="trip-thumb-name">England</div><div class="trip-thumb-sub">London · Oxford · Windsor</div></div></div>
+      <div class="trip-thumb reveal reveal-delay-3" onclick="showTrip('qatar')"><img src="images/847452.jpg" alt="Qatar"><div class="trip-thumb-overlay"><div class="trip-thumb-name">Qatar</div><div class="trip-thumb-sub">Doha · Layover</div></div></div>
+      <div class="trip-thumb reveal reveal-delay-4" onclick="showTrip('thailand')"><img src="images/2751126.jpg" alt="Thailand"><div class="trip-thumb-overlay"><div class="trip-thumb-name">Thailand</div><div class="trip-thumb-sub">Bangkok · Phuket · Krabi</div></div></div>
+    </div>
+    <div id="trip-turkey" class="trip-detail"><div class="trip-images"><img src="images/Galata_Kulesi_galata_bridge_galata_Istanbul_Turkey-1717075.jpg" alt=""><img src="images/IMG_6752.PNG" alt=""><img src="images/IMG_6753.PNG" alt=""></div><div><div class="trip-country">Turkey <span style="color:var(--muted);font-size:2rem">— Istanbul</span></div><div class="trip-section"><div class="trip-section-title">The Experience</div><p>My first trip outside Morocco with my family. Eminönü's vibrant streets, the scent of simit, ferries crossing the Bosphorus. Dinner at the legendary Buraq Restaurant left a lasting impression.</p></div><div class="trip-section"><div class="trip-section-title">Highlights</div><p>The Princes' Islands by bicycle. The magical Bosphorus sunset at Ortaköy. Vialand amusement park. A trip that sparked an unquenchable wanderlust.</p></div></div></div>
+    <div id="trip-england" class="trip-detail"><div class="trip-images"><img src="images/R.jpg" alt=""><img src="images/IMG_6754.PNG" alt=""><img src="images/IMG_6755.PNG" alt=""></div><div><div class="trip-country">England <span style="color:var(--muted);font-size:2rem">— UK</span></div><div class="trip-section"><div class="trip-section-title">Studies at BCA</div><p>Daily English classes. Cultural excursions and social events. Graduated with an Ardmore diploma, UK-accredited — real progress in language and international confidence.</p></div><div class="trip-section"><div class="trip-section-title">Cities Explored</div><p>London's energy — Big Ben, Buckingham Palace, Oxford Street. Peaceful Windsor Castle. Inspiring Oxford with ancient colleges. Student-friendly Reading.</p></div><div class="trip-section"><div class="trip-section-title">Memorable Moments</div><p>Madame Tussauds. Royal guards. Football with English teams. Windsor Castle's grand halls. Each city left its own mark on me.</p></div></div></div>
+    <div id="trip-qatar" class="trip-detail"><div class="trip-images"><img src="images/847452.jpg" alt=""><img src="images/IMG_6758.PNG" alt=""><img src="images/IMG_6759.PNG" alt=""></div><div><div class="trip-country">Qatar <span style="color:var(--muted);font-size:2rem">— Doha</span></div><div class="trip-section"><div class="trip-section-title">World's Best Airport</div><p>A layover at Hamad International — widely ranked the best airport on earth. Spacious, architectural, clean. The famous giant teddy bear. High-tech efficiency that felt like a five-star hotel.</p></div><div class="trip-section"><div class="trip-section-title">Doha In A Few Hours</div><p>The Corniche waterfront. Glittering skyscrapers. Souq Waqif for Qatari heritage. Clean, safe, organised — a city that left me eager to return.</p></div></div></div>
+    <div id="trip-thailand" class="trip-detail"><div class="trip-images"><img src="images/2751126.jpg" alt=""><img src="images/IMG_6761.PNG" alt=""><img src="images/IMG_6763.PNG" alt=""></div><div><div class="trip-country">Thailand <span style="color:var(--muted);font-size:2rem">— Solo Adventure</span></div><div class="trip-section"><div class="trip-section-title">Bangkok</div><p>ICONSIAM's indoor floating market. The reclining Buddha at Wat Pho. Octave Rooftop Bar. Live Muay Thai at Rajadamnern Stadium.</p></div><div class="trip-section"><div class="trip-section-title">Phuket &amp; Krabi</div><p>Patong Beach, white-water rafting in Phang Nga. Elephant sanctuary. The Tiger Cave Temple with 1,200 steps and a jaw-dropping panorama. Krabi's crystal lagoons.</p></div><div class="trip-section"><div class="trip-section-title">Phi Phi Island — Best of My Life</div><p>Sunset kayaking. Fire shows. Scuba diving at Maya Bay alongside sea turtles and reef sharks. Traditional Thai massage as the perfect finale.</p></div></div></div>
+  </div>
+</section>
+
+<section id="goals">
+  <div class="section-inner">
+    <div class="section-label reveal">Vision</div>
+    <h2 class="section-title reveal reveal-delay-1">Where I'm <em>Headed</em></h2>
+    <div class="divider reveal reveal-delay-2"></div>
+    <div class="goals-grid">
+      <div class="goal-card reveal reveal-delay-1"><div class="goal-icon"><i class='bx bx-book-open'></i></div><div class="goal-title">Academic</div><p class="goal-text">Specialising in Computer Engineering and AI at ENSAS. Pursuing a double degree in France with cybersecurity focus. Continuous learning through certifications and workshops. Goal: become a top expert in AI and cybersecurity.</p></div>
+      <div class="goal-card reveal reveal-delay-2"><div class="goal-icon"><i class='bx bx-rocket'></i></div><div class="goal-title">Professional</div><p class="goal-text">Founding a company specialising in high-quality programming education and training. Building a platform where learners at all levels develop coding skills — alongside a respected personal career built on expertise and reliability.</p></div>
+      <div class="goal-card reveal reveal-delay-3"><div class="goal-icon"><i class='bx bx-world'></i></div><div class="goal-title">In Life</div><p class="goal-text">Discovering as much of the world as possible — immersing in diverse cultures and ways of life. Building a strong, loving family. Embracing every adventure and quiet moment equally. A balanced, purposeful life rich with connection and discovery.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="section-inner">
+    <div class="section-label reveal">Contact</div>
+    <h2 class="section-title reveal reveal-delay-1">Let's <em>Connect</em></h2>
+    <div class="divider reveal reveal-delay-2"></div>
+    <div class="contact-grid">
+      <div>
+        <p class="contact-intro-title reveal">Have an idea, opportunity,<br>or just want to say hello?</p>
+        <p class="contact-intro-p reveal reveal-delay-1">I'm always open to interesting conversations — whether it's a collaboration, a project, an internship, or simply a discussion about engineering, AI, or travel.</p>
+        <div class="contact-links reveal reveal-delay-2">
+          <a href="mailto:rachad05mustapha@gmail.com" class="contact-link"><i class='bx bx-envelope'></i>rachad05mustapha@gmail.com</a>
+          <a href="https://www.linkedin.com/in/mustapha-rachad-b15803337/" class="contact-link" target="_blank"><i class='bx bxl-linkedin'></i>linkedin.com/in/mustapha-rachad</a>
+        </div>
+        <div class="contact-social reveal reveal-delay-3">
+          <a href="https://www.facebook.com/mustapha.rachad.12" class="social-btn" target="_blank"><i class='bx bxl-facebook'></i></a>
+          <a href="https://www.instagram.com/_rh_mustapha/" class="social-btn" target="_blank"><i class='bx bxl-instagram'></i></a>
+          <a href="https://www.linkedin.com/in/mustapha-rachad-b15803337/" class="social-btn" target="_blank"><i class='bx bxl-linkedin'></i></a>
+        </div>
+      </div>
+      <form class="contact-form reveal reveal-delay-2" action="https://formsubmit.co/rachad05mustapha@gmail.com" method="POST">
+        <input type="hidden" name="_captcha" value="false">
+        <input type="hidden" name="_next" value="https://nexorbymr.netlify.app/">
+        <div class="form-group"><label>Name</label><input type="text" name="name" placeholder="Your full name" required></div>
+        <div class="form-group"><label>Email</label><input type="email" name="email" placeholder="your@email.com" required></div>
+        <div class="form-group"><label>Subject</label><input type="text" name="subject" placeholder="What's this about?"></div>
+        <div class="form-group"><label>Message</label><textarea name="message" placeholder="Tell me more..." required></textarea></div>
+        <button type="submit" class="btn-primary" style="align-self:flex-start"><i class='bx bx-send'></i>Send Message</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>© 2025 Mustapha Rachad. All rights reserved.</p>
+  <span class="back-top" onclick="navClick(event,'hero')"><i class='bx bx-up-arrow-alt'></i></span>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+
+/* ══ 1. AMBIENT THREE.JS BACKGROUND ══ */
+(function(){
+  const canvas = document.getElementById('bg-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha:true, antialias:true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+  camera.position.z = 30;
+
+  // Particles
+  const particleCount = 1800;
+  const positions = new Float32Array(particleCount * 3);
+  const sizes = new Float32Array(particleCount);
+  const colors = new Float32Array(particleCount * 3);
+
+  for(let i = 0; i < particleCount; i++){
+    const spread = 80;
+    positions[i*3]   = (Math.random()-0.5)*spread;
+    positions[i*3+1] = (Math.random()-0.5)*spread;
+    positions[i*3+2] = (Math.random()-0.5)*spread;
+    sizes[i] = Math.random()*2 + 0.5;
+    const isRed = Math.random() < 0.15;
+    if(isRed){
+      colors[i*3]   = 0.75; colors[i*3+1] = 0.22; colors[i*3+2] = 0.17;
+    } else {
+      const v = 0.18 + Math.random()*0.25;
+      colors[i*3] = v; colors[i*3+1] = v; colors[i*3+2] = v + 0.04;
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+  const mat = new THREE.PointsMaterial({
+    size: 0.25, vertexColors: true, transparent: true, opacity: 0.7,
+    sizeAttenuation: true, blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const particles = new THREE.Points(geo, mat);
+  scene.add(particles);
+
+  // Wireframe spheres (structural accent)
+  function createWireSphere(radius, col, x, y, z, detail=16){
+    const g = new THREE.SphereGeometry(radius, detail, detail);
+    const m = new THREE.MeshBasicMaterial({ color:col, wireframe:true, transparent:true, opacity:0.04 });
+    const mesh = new THREE.Mesh(g, m);
+    mesh.position.set(x,y,z);
+    scene.add(mesh);
+    return mesh;
+  }
+  const sphere1 = createWireSphere(14, 0xc0392b, 18, -6, -10);
+  const sphere2 = createWireSphere(8, 0x8a8570, -18, 8, -6);
+  const sphere3 = createWireSphere(5, 0xc0392b, -6, -16, -4);
+
+  // Mouse tracking
+  let mouseX = 0, mouseY = 0;
+  document.addEventListener('mousemove', e => {
+    mouseX = (e.clientX / window.innerWidth  - 0.5) * 2;
+    mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+  });
+
+  // Scroll
+  let scrollY = 0;
+  window.addEventListener('scroll', () => { scrollY = window.scrollY; });
+
+  // Resize
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // Animate
+  let t = 0;
+  function animate(){
+    requestAnimationFrame(animate);
+    t += 0.004;
+
+    particles.rotation.y = t * 0.04 + mouseX * 0.06;
+    particles.rotation.x = mouseY * 0.04 + scrollY * 0.0002;
+
+    sphere1.rotation.y = t * 0.18;
+    sphere1.rotation.x = t * 0.09;
+    sphere2.rotation.y = -t * 0.12;
+    sphere2.rotation.z = t * 0.08;
+    sphere3.rotation.x = t * 0.22;
+    sphere3.rotation.y = -t * 0.15;
+
+    camera.position.x += (mouseX * 3 - camera.position.x) * 0.02;
+    camera.position.y += (-mouseY * 2 - camera.position.y) * 0.02;
+    camera.lookAt(scene.position);
+
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+/* ══ 2. PORTAL VORTEX TRANSITION ══ */
+const pc=document.getElementById('portal-canvas');
+const px=pc.getContext('2d');
+let pBusy=false;
+function resizePC(){pc.width=innerWidth;pc.height=innerHeight;}
+resizePC();window.addEventListener('resize',resizePC);
+
+function portal(ox,oy,targetId){
+  if(pBusy)return;pBusy=true;
+  const W=pc.width,H=pc.height;
+  const maxR=Math.hypot(Math.max(ox,W-ox),Math.max(oy,H-oy))*1.15;
+  const PHASES=850;let t0=null,done=false;
+
+  function frame(ts){
+    if(!t0)t0=ts;
+    const p=Math.min((ts-t0)/PHASES,1);
+    px.clearRect(0,0,W,H);
+
+    if(p<.5){
+      /* EXPAND — vortex grows from click point */
+      const e=p/.5;const ease=e<.5?4*e*e*e:1-Math.pow(-2*e+2,3)/2;
+      const R=ease*maxR;
+
+      /* dark disc */
+      const grd=px.createRadialGradient(ox,oy,0,ox,oy,R);
+      grd.addColorStop(0,'rgba(6,6,8,1)');
+      grd.addColorStop(.7,'rgba(10,6,8,.9)');
+      grd.addColorStop(1,'rgba(192,57,43,0)');
+      px.save();px.beginPath();px.arc(ox,oy,R,0,Math.PI*2);px.fillStyle=grd;px.fill();px.restore();
+
+      /* spinning spokes */
+      for(let i=0;i<14;i++){
+        const a=(i/14)*Math.PI*2+ease*Math.PI*5;
+        const len=R*.85;
+        px.save();px.translate(ox,oy);px.rotate(a);
+        px.beginPath();px.moveTo(0,0);px.lineTo(len,0);
+        px.strokeStyle=`rgba(192,57,43,${ease*.28})`;px.lineWidth=1+ease*1.5;px.stroke();px.restore();
+      }
+
+      /* glowing ring at edge */
+      px.save();px.beginPath();px.arc(ox,oy,R,0,Math.PI*2);
+      px.strokeStyle=`rgba(192,57,43,${ease*.9})`;px.lineWidth=2+ease*5;
+      px.shadowColor='rgba(192,57,43,.8)';px.shadowBlur=20*ease;px.stroke();px.restore();
+
+      /* secondary contracting rings */
+      for(let i=1;i<=3;i++){
+        const rr=R*(1-i*.22);if(rr<2)continue;
+        px.save();px.beginPath();px.arc(ox,oy,rr,0,Math.PI*2);
+        px.strokeStyle=`rgba(192,57,43,${ease*.2/i})`;px.lineWidth=1;px.stroke();px.restore();
+      }
+
+      if(!done&&ease>.88){
+        done=true;
+        const el=document.getElementById(targetId);
+        if(el)el.scrollIntoView({behavior:'instant'});
+      }
+      if(ease>.92){
+        /* full black cover during scroll */
+        px.fillStyle=`rgba(6,6,8,${(ease-.92)/.08})`;px.fillRect(0,0,W,H);
+      }
+
+    } else {
+      /* COLLAPSE — vortex retreats from centre */
+      const e=(p-.5)/.5;const ease=e<.5?4*e*e*e:1-Math.pow(-2*e+2,3)/2;
+      const R=(1-ease)*maxR;
+      px.fillStyle=`rgba(6,6,8,${1-ease})`;px.fillRect(0,0,W,H);
+      if(R>2){
+        /* retreating ring */
+        px.save();px.beginPath();px.arc(W/2,H/2,R,0,Math.PI*2);
+        px.strokeStyle=`rgba(192,57,43,${(1-ease)*.8})`;px.lineWidth=2+R*.015;
+        px.shadowColor='rgba(192,57,43,.6)';px.shadowBlur=14*(1-ease);px.stroke();px.restore();
+        /* disappearing spokes from centre */
+        for(let i=0;i<10;i++){
+          const a=(i/10)*Math.PI*2+(1-ease)*Math.PI*6;const len=R*.55;
+          px.save();px.translate(W/2,H/2);px.rotate(a);px.beginPath();px.moveTo(0,0);px.lineTo(len,0);
+          px.strokeStyle=`rgba(192,57,43,${(1-ease)*.22})`;px.lineWidth=1;px.stroke();px.restore();
+        }
+      }
+    }
+
+    if(p<1){requestAnimationFrame(frame);}
+    else{px.clearRect(0,0,W,H);pBusy=false;}
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ══ 3. NAV CLICK ══ */
+function navClick(e,id){
+  if(e&&e.preventDefault)e.preventDefault();
+  const el=document.getElementById(id);if(!el)return;
+  const rect=el.getBoundingClientRect();
+  if(Math.abs(rect.top)<8)return;
+  const cx=e&&e.clientX?e.clientX:innerWidth/2;
+  const cy=e&&e.clientY?e.clientY:innerHeight/2;
+  portal(cx,cy,id);
+}
+
+/* ══ 4. MOBILE MENU ══ */
+function toggleMenu(){document.getElementById('mobileNav').classList.toggle('open');}
+function mobileNav(id){document.getElementById('mobileNav').classList.remove('open');portal(innerWidth/2,innerHeight/2,id);}
+
+/* ══ 5. SCROLL — NAV ACTIVE + STICKY ══ */
+const navbar=document.getElementById('navbar');
+window.addEventListener('scroll',()=>{
+  navbar.classList.toggle('scrolled',scrollY>60);
+  const sections=document.querySelectorAll('section[id]');
+  const links=document.querySelectorAll('.nav-links a');
+  let cur='';
+  sections.forEach(s=>{if(scrollY>=s.offsetTop-220)cur=s.id;});
+  links.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+cur));
+});
+
+/* ══ 6. SECTION DEPTH ENTRY ══ */
+const sObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in-view');});
+},{threshold:0.05});
+document.querySelectorAll('section').forEach(s=>sObs.observe(s));
+
+/* ══ 7. REVEAL ══ */
+const rObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');});
+},{threshold:0.1});
+document.querySelectorAll('.reveal').forEach(el=>rObs.observe(el));
+
+/* ══ 8. CAREER TABS ══ */
+function switchTab(id){
+  const ids=['diplomas','projects','work'];
+  document.querySelectorAll('.career-tab').forEach((t,i)=>t.classList.toggle('active',ids[i]===id));
+  document.querySelectorAll('.career-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  document.querySelectorAll('#panel-'+id+' .orbit-card').forEach(attachTilt);
+}
+
+/* ══ 9. MAGNETIC 3D TILT ══ */
+function attachTilt(card){
+  if(card._attached)return;card._attached=true;
+  card.addEventListener('mousemove',function(e){
+    const r=this.getBoundingClientRect();
+    const x=((e.clientX-r.left)/r.width-.5)*24;
+    const y=((e.clientY-r.top)/r.height-.5)*24;
+    this.style.transition='transform .08s ease';
+    this.style.transform=`perspective(1000px) rotateY(${x}deg) rotateX(${-y}deg) translateY(-10px) scale(1.04)`;
+  });
+  card.addEventListener('mouseleave',function(){
+    this.style.transition='transform .7s cubic-bezier(.23,1,.32,1)';
+    this.style.transform='';
+  });
+}
+document.querySelectorAll('.orbit-card').forEach(attachTilt);
+
+/* ══ 10. TRIP SWITCHER ══ */
+let curTrip=null;
+function showTrip(id){
+  if(curTrip===id){document.getElementById('trip-'+id).classList.remove('active');curTrip=null;return;}
+  document.querySelectorAll('.trip-detail').forEach(d=>d.classList.remove('active'));
+  document.getElementById('trip-'+id).classList.add('active');curTrip=id;
+  setTimeout(()=>document.getElementById('trip-'+id).scrollIntoView({behavior:'smooth',block:'nearest'}),80);
+}
+
+/* ══ 11. HERO ENTRY ══ */
+window.addEventListener('load',()=>{
+  setTimeout(()=>{
+    document.querySelectorAll('#hero .reveal').forEach(el=>el.classList.add('visible'));
+    document.getElementById('hero').classList.add('in-view');
+  },100);
+});
+</script>
+</body>
+</html>
